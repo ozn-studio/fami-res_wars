@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ファミレスウォーズ 〜ローグライク営業防衛〜</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%8D%B3%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 上部HUD -->
+    <header id="hud">
+      <div class="hud-left">
+        <div class="hud-card clock-card">
+          <div id="hud-clock-label" class="hud-label">営業時間 (11:00→22:00)</div>
+          <div class="clock-row">
+            <span id="hud-clock" class="clock-value">11:00</span>
+            <span id="hud-phase" class="phase-badge">開店準備</span>
+          </div>
+          <div class="mini-progress">
+            <div id="hud-time-bar" class="mini-progress-fill time-fill"></div>
+          </div>
+          <div id="hud-event-tag" class="event-tag"></div>
+        </div>
+
+        <div class="hud-card sales-card">
+          <div id="hud-sales-label" class="hud-label">所持金 / 総売上・評判</div>
+          <div class="sales-row">
+            <span id="hud-sales" class="sales-value">¥0</span>
+            <span id="hud-rank" class="rank-badge">Lv.1</span>
+          </div>
+          <div class="mini-progress" title="次の3択強化までの経験値">
+            <div id="hud-xp-bar" class="mini-progress-fill xp-fill"></div>
+          </div>
+          <div id="hud-quota" class="quota-hint"></div>
+        </div>
+
+        <div class="hud-card anger-card">
+          <div class="hud-label-row">
+            <span class="hud-label">怒り・クレームゲージ</span>
+            <span id="hud-anger-text" class="anger-pct">0%</span>
+          </div>
+          <div class="anger-bar-wrap">
+            <div id="hud-anger-bar" class="anger-bar-fill"></div>
+          </div>
+          <div id="hud-bottleneck" class="bottleneck-hint">営業順調！</div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="staff-roster" id="hud-staff-roster">
+          <div class="roster-pill manager-pill" id="roster-manager" title="主人公（店長）・レジ横PC作業を100%にしないとゲームオーバー！">
+            <span class="roster-icon">👓</span>
+            <div class="roster-meta">
+              <span class="roster-name">店長 <span id="stat-manager-lv" class="lv-tag">Lv.1</span></span>
+              <span class="roster-stat"><span id="stat-pc-pct" class="pc-tag">💻必須PC 0%</span></span>
+              <div class="pc-mini-bar"><div id="hud-pc-bar" class="pc-mini-fill"></div></div>
+            </div>
+          </div>
+          <div class="roster-pill" id="roster-kitchen" title="キッチンスタッフ">
+            <span class="roster-icon">🍳</span>
+            <div class="roster-meta">
+              <span class="roster-name">キッチン</span>
+              <span class="roster-stat"><b id="stat-kitchen-cnt">1</b>名 <span id="stat-kitchen-lv" class="lv-tag">Lv.1</span></span>
+            </div>
+          </div>
+          <div class="roster-pill" id="roster-waitress" title="ウェイトレス">
+            <span class="roster-icon">🍽️</span>
+            <div class="roster-meta">
+              <span class="roster-name">ウェイトレス</span>
+              <span class="roster-stat"><b id="stat-waitress-cnt">1名</b> <span id="stat-waitress-lv" class="lv-tag">Lv.1</span></span>
+            </div>
+          </div>
+          <div class="roster-pill" id="roster-parttimer" title="アルバイト（皿洗い）">
+            <span class="roster-icon">🫧</span>
+            <div class="roster-meta">
+              <span class="roster-name">バイト</span>
+              <span class="roster-stat"><b id="stat-parttimer-cnt">1</b>名 <span id="stat-parttimer-lv" class="lv-tag">Lv.1</span></span>
+            </div>
+          </div>
+          <div class="roster-pill locked" id="roster-guard" title="警備兵（ナンパ対策）">
+            <span class="roster-icon">🕶️</span>
+            <div class="roster-meta">
+              <span class="roster-name">警備兵</span>
+              <span class="roster-stat"><b id="stat-guard-cnt">0</b>名 <span id="stat-guard-lv" class="lv-tag">未解放</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-controls">
+          <button id="btn-shop" class="icon-btn shop-btn" title="設備・お皿ショップを開く [B]">🛒 ショップ</button>
+          <button id="btn-speed" class="icon-btn" title="ゲーム速度切替">1.0x</button>
+          <button id="btn-pause" class="icon-btn" title="一時停止">⏸</button>
+          <button id="btn-mute" class="icon-btn" title="効果音ミュート切替">🔊</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- メインゲームキャンバス -->
+    <main id="stage-wrap">
+      <canvas id="game-canvas" width="1200" height="700"></canvas>
+
+      <!-- 画面下部の操作ヒントバー -->
+      <div id="bottom-tip">
+        <span>💡 店長：タップ/WASDで移動！レジ横の💻PC作業を100%完了しないとゲームオーバー！2日目10時は🎩本部役員に応対！[B]ショップ / [P]PCへ戻る</span>
+        <span id="hud-counters" class="counters-inline">来客: 0 | 会計: 0 | 皿: 20/20 | 席: 8卓</span>
+      </div>
+
+      <!-- タイトル画面オーバーレイ -->
+      <section id="overlay-title" class="overlay visible">
+        <div class="modal title-modal">
+          <div class="title-badge">ROGUELIKE SERVICE DEFENSE</div>
+          <h1 class="game-title">ファミレスウォーズ</h1>
+          <p class="game-subtitle">11:00 開店〜22:00 閉店まで、怒りゲージが100%になる前に店を回し切れ！</p>
+
+          <div class="title-features">
+            <div class="feat-item">
+              <span class="feat-emoji">🍳🍽️🫧</span>
+              <strong>営業ループを最適化</strong>
+              <span>調理・配膳・レジ・皿洗いの詰まりを見極めて強化</span>
+            </div>
+            <div class="feat-item">
+              <span class="feat-emoji">🕶️💥</span>
+              <strong>警備兵を最終形態へ</strong>
+              <span>3回強化(Lv.4)でムキムキ刺青グラサンがナンパ客を店外へ吹っ飛ばす！</span>
+            </div>
+            <div class="feat-item">
+              <span class="feat-emoji">✨📈</span>
+              <strong>全職種Lv.4で覚醒</strong>
+              <span>コンボ調理・自動洗浄レーン・分身ダッシュで超回転！</span>
+            </div>
+          </div>
+
+          <div class="title-actions">
+            <button id="btn-start" class="primary-btn">🔔 開店する（通常 3分30秒）</button>
+            <button id="btn-start-fast" class="secondary-btn">⚡ ショート営業（2分）</button>
+            <button id="btn-start-endless" class="endless-btn">♾️ エンドレス（24時間営業）</button>
+          </div>
+          <div class="title-sub-actions">
+            <button id="btn-open-tasks" class="guide-btn">📋 店長のタスクについて</button>
+          </div>
+          <p class="title-note">※ 画面タップ（またはWASD）で店長が駆けつけて修理・謝罪・掃除・撃退加勢！稼いだお金は「🛒ショップ」で食洗機・お皿・配膳ロボに投資しよう。</p>
+        </div>
+      </section>
+
+      <!-- 店長のタスク説明モーダル -->
+      <section id="overlay-tasks" class="overlay">
+        <div class="modal tasks-modal">
+          <div class="tasks-header">
+            <span class="upgrade-badge tasks-badge">📋 MANAGER'S TASK GUIDE</span>
+            <h2>店長のタスクについて</h2>
+            <p class="tasks-lead">店長（主人公）は<strong>画面タップ</strong>または<strong>WASDキー</strong>で移動し、周囲のオーラ範囲内にあるタスクを自動でこなします。</p>
+          </div>
+
+          <div class="task-guide-grid">
+            <div class="task-card urgent-card">
+              <div class="task-card-head">
+                <span class="task-icon">💻</span>
+                <div>
+                  <strong>PC集計作業</strong>
+                  <span class="task-tag danger">必須・未完了で終了</span>
+                </div>
+              </div>
+              <p>右上のレジ横PC机で日々の売上計算を進めます。<strong>閉店（エンドレスは毎日0時）までに100%終わらせないとゲームオーバー！</strong> <code>[P]</code>キーでワンタッチ帰還でき、店長Lvアップで速度が上がります。</p>
+            </div>
+
+            <div class="task-card">
+              <div class="task-card-head">
+                <span class="task-icon">🤬</span>
+                <div>
+                  <strong>ガチクレーマー対応</strong>
+                  <span class="task-tag warn">店長専用</span>
+                </div>
+              </div>
+              <p>警備兵が通用しない強烈なクレーマーが来店します。店長が近づいて論破し、<strong>最後は強烈な蹴りで店外へ吹っ飛ばして撃退！</strong> 放置するとクレームゲージが急上昇します。</p>
+            </div>
+
+            <div class="task-card">
+              <div class="task-card-head">
+                <span class="task-icon">🎩</span>
+                <div>
+                  <strong>本部役員への挨拶応対</strong>
+                  <span class="task-tag gold">2日目〜 10:00頃</span>
+                </div>
+              </div>
+              <p>2日目から毎朝10時頃に本部役員が視察へ来ます。そばで丁寧に挨拶を完了すると<strong>奨励金+¥15,000＆クレーム軽減！</strong> 待たせすぎると激怒して大ペナルティになります（店長Lvアップで時間短縮）。</p>
+            </div>
+
+            <div class="task-card">
+              <div class="task-card-head">
+                <span class="task-icon">⚠️</span>
+                <div>
+                  <strong>設備故障の修理</strong>
+                  <span class="task-tag warn">キッチン・洗い場・レジ</span>
+                </div>
+              </div>
+              <p>設備が故障すると<strong>黄色い警告三角（⚠️）</strong>が表示されます。故障中はその設備が停止するため、店長が駆けつけて自動修理しましょう。</p>
+            </div>
+
+            <div class="task-card">
+              <div class="task-card-head">
+                <span class="task-icon">📱</span>
+                <div>
+                  <strong>バイトのサボり一喝</strong>
+                  <span class="task-tag info">お皿詰まり防止</span>
+                </div>
+              </div>
+              <p>皿洗いアルバイトがスマホを見てサボることがあります。近づいて一喝するとスピードUPして復帰！特に<strong>ホールでサボると客の不満が溜まる</strong>ので要注意です。</p>
+            </div>
+
+            <div class="task-card">
+              <div class="task-card-head">
+                <span class="task-icon">🧹</span>
+                <div>
+                  <strong>床の掃除＆スタッフ鼓舞</strong>
+                  <span class="task-tag info">常時オーラ効果</span>
+                </div>
+              </div>
+              <p>こぼれたドリンクをモップで自動掃除します。さらに店長の周囲にいるスタッフは作業速度UP、イライラ客も少し落ち着きます。</p>
+            </div>
+
+            <div class="task-card">
+              <div class="task-card-head">
+                <span class="task-icon">🥋</span>
+                <div>
+                  <strong>ナンパ・ヤンキー撃退加勢</strong>
+                  <span class="task-tag warn">警備兵と共闘</span>
+                </div>
+              </div>
+              <p>ナンパ客・ヤンキー・暴走族・総長に近づくと、警備兵と共通の撃退ゲージを削れます（2人同時なら2倍速）。店長Lv.4（究極インテリ）なら蹴りで吹っ飛ばします！</p>
+            </div>
+
+            <div class="task-card">
+              <div class="task-card-head">
+                <span class="task-icon">🛒</span>
+                <div>
+                  <strong>設備ショップ＆操作キー</strong>
+                  <span class="task-tag gold">売上を投資</span>
+                </div>
+              </div>
+              <p>貯まった所持金で食洗機・お皿・テーブル拡張・猫配膳ロボ・お掃除ロボを購入できます。<br>操作：<strong>タップ / WASD</strong>移動・<code>[P]</code>PC帰還・<code>[B]</code>ショップ・<code>[Esc]</code>一時停止</p>
+            </div>
+          </div>
+
+          <div class="tasks-footer">
+            <button id="btn-close-tasks" class="primary-btn">← ホーム画面に戻る</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3択アップグレードモーダル -->
+      <section id="overlay-upgrade" class="overlay">
+        <div class="modal upgrade-modal">
+          <div class="upgrade-header">
+            <span id="upgrade-badge" class="upgrade-badge">LEVEL UP! 営業強化タイム</span>
+            <h2 id="upgrade-title">強化を1つ選んでください</h2>
+            <p id="upgrade-advice" class="upgrade-advice"></p>
+          </div>
+          <div id="upgrade-cards" class="upgrade-cards"></div>
+        </div>
+      </section>
+
+      <!-- 設備＆お皿ショップモーダル -->
+      <section id="overlay-shop" class="overlay">
+        <div class="modal shop-modal">
+          <div class="shop-header">
+            <div>
+              <span class="upgrade-badge shop-badge">🛒 店舗設備ショップ</span>
+              <h2>売上を設備投資して最強のファミレスへ！</h2>
+            </div>
+            <div class="shop-wallet-box">
+              <span class="hud-label">使える所持金</span>
+              <span id="shop-wallet" class="sales-value">¥0</span>
+            </div>
+          </div>
+          <div id="shop-items" class="shop-grid"></div>
+          <div class="shop-footer">
+            <button id="btn-close-shop" class="primary-btn">▶ 営業へ戻る [B / Esc]</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 一時停止オーバーレイ -->
+      <section id="overlay-pause" class="overlay">
+        <div class="modal pause-modal">
+          <h2>⏸ 営業一時停止中</h2>
+          <p>ひと息ついて次の強化方針を考えよう。</p>
+          <div class="pause-actions">
+            <button id="btn-resume" class="primary-btn">▶ 営業を再開</button>
+            <button id="btn-restart-pause" class="secondary-btn">🔄 最初からやり直す</button>
+            <button id="btn-to-title-pause" class="secondary-btn">🏠 ホーム画面に戻る</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 結果オーバーレイ（クリア／ゲームオーバー） -->
+      <section id="overlay-result" class="overlay">
+        <div class="modal result-modal">
+          <div id="result-badge" class="result-badge">営業大成功！</div>
+          <h2 id="result-title">22:00 閉店！おつかれさまでした！</h2>
+          <p id="result-desc" class="result-desc"></p>
+
+          <div class="result-grid">
+            <div class="result-stat">
+              <span class="r-label">最終売上</span>
+              <span id="res-sales" class="r-val gold">¥0</span>
+            </div>
+            <div class="result-stat">
+              <span class="r-label">来客数 / 会計済</span>
+              <span id="res-customers" class="r-val">0 / 0</span>
+            </div>
+            <div class="result-stat">
+              <span class="r-label">撃退（ナンパ / ヤンキー）</span>
+              <span id="res-nampa" class="r-val accent">0 / 0</span>
+            </div>
+            <div class="result-stat">
+              <span id="res-time-label" class="r-label">到達時刻 / クレーム</span>
+              <span id="res-time" class="r-val">22:00 / 0%</span>
+            </div>
+          </div>
+
+          <div id="result-build" class="result-build"></div>
+
+          <div class="result-actions">
+            <button id="btn-retry" class="primary-btn">🔄 もう一度開店する</button>
+            <button id="btn-to-title" class="secondary-btn">🏠 タイトルへ戻る</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
