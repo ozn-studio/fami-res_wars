@@ -27,6 +27,8 @@ html, body {
   color: var(--cream);
   font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
   overflow: hidden;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #app {
@@ -34,9 +36,10 @@ html, body {
   flex-direction: column;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 8px 12px 10px;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   gap: 8px;
 }
 
@@ -330,6 +333,13 @@ html, body {
 .manager-pill {
   border-color: rgba(56, 189, 248, 0.45);
   background: rgba(56, 189, 248, 0.1);
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.15s;
+}
+
+.manager-pill:hover {
+  border-color: #7dd3fc;
+  transform: translateY(-1px);
 }
 
 .pc-mini-bar {
@@ -390,6 +400,7 @@ html, body {
   display: block;
   object-fit: contain;
   cursor: pointer;
+  touch-action: none;
 }
 
 #bottom-tip {
@@ -415,18 +426,18 @@ html, body {
 
 /* ===== OVERLAYS & MODALS ===== */
 .overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
   background: rgba(12, 8, 6, 0.78);
   backdrop-filter: blur(5px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease;
-  z-index: 20;
+  z-index: 50;
 }
 
 .overlay.visible {
@@ -440,6 +451,9 @@ html, body {
   border-radius: 18px;
   padding: 24px 28px;
   max-width: 860px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   width: 100%;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
   text-align: center;
@@ -658,9 +672,27 @@ html, body {
 }
 
 .title-note {
-  margin-top: 14px;
+  margin-top: 10px;
   font-size: 11px;
   color: #a38f7c;
+}
+
+.mobile-recommend-box {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 209, 102, 0.1);
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  color: #fde68a;
+  line-height: 1.45;
+}
+
+.mobile-recommend-box strong {
+  color: #fff8eb;
 }
 
 .primary-btn, .secondary-btn, .endless-btn {
@@ -1010,4 +1042,228 @@ html, body {
     grid-template-columns: 1fr;
   }
   .game-title { font-size: 30px; }
+}
+
+/* ===== iPhone / モバイル完全最適化（横画面・縦画面両対応） ===== */
+@media (max-width: 1024px), (max-height: 560px) {
+  #app {
+    padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+    gap: 4px;
+  }
+
+  /* 上部HUDを極薄の1行バーへ圧縮してゲーム画面を最大化！操作ボタンは右端固定 */
+  #hud {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 6px;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .hud-left {
+    flex: 0 0 auto;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .hud-right {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-left: 0;
+  }
+
+  .hud-card {
+    padding: 3px 6px;
+    border-radius: 7px;
+    gap: 2px;
+  }
+
+  .clock-card { min-width: 0; }
+  .sales-card { min-width: 0; }
+  .anger-card { min-width: 78px; max-width: 118px; flex: 0 0 auto; }
+
+  .hud-label { display: none; }
+  .anger-card .hud-label {
+    display: inline-block;
+    font-size: 8.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 62px;
+  }
+  .quota-hint, .event-tag, .bottleneck-hint { display: none; }
+
+  .clock-row, .sales-row { gap: 4px; }
+  .clock-value { font-size: 13px; white-space: nowrap; }
+  .sales-value { font-size: 13px; white-space: nowrap; }
+  .phase-badge { font-size: 8.5px; padding: 1px 4px; }
+  .rank-badge { font-size: 9px; padding: 1px 4px; }
+  .anger-pct { font-size: 10.5px; }
+  .anger-bar-wrap { height: 7px; }
+  .mini-progress { height: 3px; }
+
+  .staff-roster {
+    gap: 3px;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .staff-roster::-webkit-scrollbar { display: none; }
+  .roster-pill {
+    padding: 3px 5px;
+    gap: 3px;
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+  .roster-icon { font-size: 13px; }
+  .roster-name { display: none; }
+  .roster-stat { font-size: 9.5px; gap: 2px; white-space: nowrap; }
+  .lv-tag, .pc-tag { font-size: 8.5px; padding: 1px 3px; }
+  .pc-mini-bar { display: none; }
+
+  .hud-controls {
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .icon-btn {
+    padding: 4px 7px;
+    font-size: 11px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  #stage-wrap {
+    border-radius: 10px;
+  }
+
+  #bottom-tip {
+    display: none;
+  }
+
+  #game-canvas {
+    height: 100%;
+  }
+
+  /* モーダル類をモバイル画面にぴったり収める */
+  .modal {
+    padding: 14px 16px;
+    border-radius: 14px;
+  }
+  .game-title { font-size: 26px; margin-bottom: 4px; }
+  .game-subtitle { font-size: 11.5px; margin-bottom: 10px; }
+  .title-badge, .upgrade-badge, .result-badge {
+    font-size: 9.5px;
+    padding: 3px 9px;
+    margin-bottom: 6px;
+  }
+  .title-features {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .feat-item { padding: 7px 6px; gap: 3px; }
+  .feat-emoji { font-size: 16px; }
+  .feat-item strong { font-size: 11px; }
+  .feat-item span:last-child { font-size: 9.5px; line-height: 1.3; }
+  .primary-btn, .secondary-btn, .endless-btn {
+    padding: 8px 13px;
+    font-size: 12px;
+    border-radius: 10px;
+  }
+  .guide-btn {
+    padding: 6px 14px;
+    font-size: 11.5px;
+  }
+  .title-sub-actions { margin-top: 8px; }
+  .mobile-recommend-box {
+    margin-top: 8px;
+    padding: 6px 10px;
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  .title-note { margin-top: 6px; font-size: 9.5px; }
+
+  /* 3択アップグレード（横画面なら3列のままコンパクトに！） */
+  .upgrade-header { margin-bottom: 8px; }
+  .upgrade-header h2 { font-size: 16px; }
+  .upgrade-advice { font-size: 11px; }
+  .upgrade-cards {
+    grid-template-columns: repeat(3, 1fr);
+    align-items: stretch;
+    gap: 8px;
+  }
+  .upgrade-card {
+    padding: 10px 9px;
+    gap: 4px;
+    border-radius: 10px;
+  }
+  .card-icon { font-size: 24px; }
+  .card-title { font-size: 13px; }
+  .card-lv-transition { font-size: 10.5px; }
+  .card-desc { font-size: 10.5px; line-height: 1.35; }
+  .card-key { display: none; }
+
+  /* ショップ（横画面は4列で見やすく） */
+  .shop-header { margin-bottom: 8px; }
+  .shop-header h2 { font-size: 15px; }
+  .shop-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .shop-item { padding: 7px 6px; gap: 3px; }
+  .shop-item-icon { font-size: 18px; }
+  .shop-item-name { font-size: 11px; }
+  .shop-item-desc { font-size: 9.5px; line-height: 1.25; }
+  .shop-item-price { font-size: 10px; padding: 1px 5px; }
+
+  /* タスクガイド */
+  .tasks-modal { padding: 12px 14px; }
+  .tasks-header h2 { font-size: 16px; }
+  .tasks-lead { font-size: 11px; }
+  .task-guide-grid { gap: 7px; margin-bottom: 10px; }
+  .task-card { padding: 8px 10px; gap: 4px; }
+  .task-icon { font-size: 17px; }
+  .task-card-head strong { font-size: 12px; }
+  .task-card p { font-size: 10.5px; line-height: 1.4; }
+}
+
+/* ===== iPhone 縦画面（ポートレート）向け専用調整 ===== */
+@media (max-width: 600px) and (orientation: portrait) {
+  #hud {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding: 5px 6px;
+    gap: 4px;
+  }
+  .hud-left {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .anger-card {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+  .hud-right {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+  .staff-roster {
+    overflow-x: auto;
+    flex: 1;
+    scrollbar-width: none;
+  }
+  .staff-roster::-webkit-scrollbar { display: none; }
+
+  .title-features { grid-template-columns: 1fr; }
+  .upgrade-cards { grid-template-columns: 1fr; }
+  .shop-grid { grid-template-columns: repeat(2, 1fr); }
+  .task-guide-grid { grid-template-columns: 1fr; }
 }

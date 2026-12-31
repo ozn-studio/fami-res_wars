@@ -3853,6 +3853,18 @@
     dom.btnMute.textContent = muted ? "🔇" : "🔊";
   });
 
+  // スマホでもワンタッチでPC机へ戻れるように店長ピルにタップ帰還を設定
+  if (dom.rosterManager) {
+    dom.rosterManager.title = "タップで店長がPC作業へ戻る [P]";
+    dom.rosterManager.addEventListener("click", () => {
+      if (gameState.mode !== "playing") return;
+      gameState.manager.targetX = POINTS.pcDesk.x;
+      gameState.manager.targetY = POINTS.pcDesk.y;
+      gameState.manager.hasMoveTarget = true;
+      addBurst(gameState, POINTS.pcDesk.x, POINTS.pcDesk.y, "#38bdf8", 5, 55);
+    });
+  }
+
   window.addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
     keysDown.add(k);
